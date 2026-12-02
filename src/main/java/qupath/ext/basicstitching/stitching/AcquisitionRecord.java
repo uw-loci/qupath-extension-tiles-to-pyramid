@@ -89,6 +89,34 @@ public final class AcquisitionRecord {
         }
     }
 
+    /**
+     * The pixel size the acquisition was planned with: {@code acquisition.pixel_size_um}, the value
+     * QPSC sent the microscope server from the microscope config's objective and camera.
+     *
+     * @param folder the selected folder, or one tile folder: the record is looked for in it and then
+     *     in its parent
+     * @return microns per pixel, or null when there is no record or the value is missing or not
+     *     positive
+     */
+    public static Double pixelSizeUm(Path folder) {
+        Path file = find(folder);
+        if (file == null) {
+            return null;
+        }
+        try {
+            JsonObject acq = object(MicroManagerPlanes.readJson(file), "acquisition");
+            JsonElement ps = acq == null ? null : acq.get("pixel_size_um");
+            if (ps == null || !ps.isJsonPrimitive() || !ps.getAsJsonPrimitive().isNumber()) {
+                return null;
+            }
+            double v = ps.getAsDouble();
+            return v > 0 && Double.isFinite(v) ? v : null;
+        } catch (IOException | RuntimeException e) {
+            logger.debug("Could not read the pixel size from {}: {}", file, e.toString());
+            return null;
+        }
+    }
+
     /** @return the record in {@code folder} or its parent, or null */
     static Path find(Path folder) {
         if (folder == null) {

@@ -228,7 +228,18 @@ public class StitchingGUI {
         dlg.getDialogPane().getButtonTypes().addAll(stitchType, ButtonType.CANCEL);
         // OK_DONE makes Stitch the default button, so Enter in any text field would start a long
         // stitch. Only an explicit click should.
-        ((Button) dlg.getDialogPane().lookupButton(stitchType)).setDefaultButton(false);
+        Button stitchButton = (Button) dlg.getDialogPane().lookupButton(stitchType);
+        stitchButton.setDefaultButton(false);
+        // No pixel size, no stitch: there is no default that is right for every camera.
+        stitchButton.addEventFilter(javafx.event.ActionEvent.ACTION, e -> {
+            if (methodNeedsPixelSize(stitchingGridBox.getValue())
+                    && parseDoubleField(pixelSizeField.getText(), 0.0) <= 0) {
+                e.consume();
+                showAlertDialog("Enter the pixel size before stitching.\n\n"
+                        + "It was not found in the metadata. Tick 'Manually edit pixel size' and enter\n"
+                        + "the microns per pixel of the objective and camera the tiles were taken with.");
+            }
+        });
 
         dlg.setOnHidden(e -> {
             openDialog = null;
@@ -1727,8 +1738,9 @@ public class StitchingGUI {
      */
     private void addPixelSizeComponents(GridPane pane) {
         Tooltip pixelSizeTooltip = new Tooltip("Pixel size in microns for the tile images.\n"
-                + "Auto-detected from MMStack metadata in the selected folder when available.\n"
-                + "Tick 'Manually edit pixel size' to override.");
+                + "Read from the MicroManager metadata, or for a TileConfiguration.txt from the\n"
+                + "acquisition_metadata.json a QPSC acquisition writes. Empty when neither has it:\n"
+                + "tick 'Manually edit pixel size' and enter it. Stitch refuses an empty field.");
         pixelSizeLabel.setTooltip(pixelSizeTooltip);
         pixelSizeField.setTooltip(pixelSizeTooltip);
         pixelSizeSourceLabel.setStyle("-fx-font-size: 0.85em; -fx-text-fill: #666;");
@@ -1743,8 +1755,8 @@ public class StitchingGUI {
         if (manualAtOpen) {
             pixelSizeSourceLabel.setText("(manual override)");
         }
-        // Checking the box unlocks the field; unchecking restores the auto-detected value (or the
-        // saved default if no MMStack metadata was found in the current folder).
+        // Checking the box unlocks the field; unchecking restores the auto-detected value, or an
+        // empty field when nothing was detected in the current folder.
         pixelSizeOverrideCheckbox.setOnAction(e -> {
             boolean manual = pixelSizeOverrideCheckbox.isSelected();
             pixelSizeField.setEditable(manual);
@@ -1758,8 +1770,10 @@ public class StitchingGUI {
                 autoFillPixelSizeFromFolder();
             }
         });
-        Tooltip overrideTooltip = new Tooltip("By default the pixel size is auto-detected from MMStack metadata "
-                + "and cannot be edited. Tick this box to type a value manually.");
+        Tooltip overrideTooltip =
+                new Tooltip("By default the pixel size is read from the MicroManager metadata, or for a"
+                        + " TileConfiguration.txt from the acquisition_metadata.json a QPSC acquisition writes, and"
+                        + " cannot be edited. Tick this box to type a value manually.");
         pixelSizeOverrideCheckbox.setTooltip(overrideTooltip);
 
         // "Measure from tiles..." estimates the true pixel size from the
@@ -1848,35 +1862,50 @@ public class StitchingGUI {
         if (pixelSizeOverrideCheckbox.isSelected()) {
             return;
         }
-        // MicroManager only. The scan looks three levels down, so on any other method the
-        // "MicroManager metadata" it finds can belong to an unrelated acquisition inside the
-        // folder you picked -- selecting a parent holding both a MicroManager set and a
-        // polarized set filled in the MicroManager pixel size and stitched the other one at
-        // nearly four times the right scale, with the label claiming the value was measured.
-        // A TileConfiguration.txt carries no pixel size, so there is nothing honest to fill.
         String method = stitchingGridBox.getValue();
-        if (method == null || !method.startsWith("MicroManager")) {
+        if (!methodNeedsPixelSize(method)) {
             pixelSizeSourceLabel.setText("");
             return;
         }
+        // Nothing detected leaves the field EMPTY, never the number typed for some earlier stitch:
+        // a stale value from another camera stitched an LC-PolScope region at the wrong scale
+        // (2026-12-01, 0.1715 um left from an Oryx run on Flash4 tiles), and Stitch refuses an
+        // empty field rather than guess.
+        pixelSizeField.setText("");
         String path = folderField.getText();
-        if (path == null || path.trim().isEmpty()) {
+        File folder = path == null || path.isBlank() ? null : new File(path.trim());
+        if (folder == null || !folder.isDirectory()) {
             pixelSizeSourceLabel.setText("");
             return;
         }
-        File folder = new File(path.trim());
-        if (!folder.isDirectory()) {
-            pixelSizeSourceLabel.setText("");
-            return;
+        Double detected = null;
+        String source = null;
+        if (method.startsWith("MicroManager")) {
+            // MicroManager only reads its own metadata. The scan looks three levels down, so on any
+            // other method the "MicroManager metadata" it finds can belong to an unrelated
+            // acquisition inside the folder you picked -- selecting a parent holding both a
+            // MicroManager set and a polarized set filled in the MicroManager pixel size and
+            // stitched the other one at nearly four times the right scale.
+            detected = MicroManagerMetadataStrategy.detectPixelSizeUm(folder);
+            source = "(from MicroManager metadata)";
+        } else if ("Coordinates in TileConfiguration.txt file".equals(method)) {
+            // A TileConfiguration.txt has no pixel size; a QPSC acquisition records the one it was
+            // planned with (the microscope config's objective + camera) in acquisition_metadata.json.
+            detected = AcquisitionRecord.pixelSizeUm(folder.toPath());
+            source = "(from " + AcquisitionRecord.FILE_NAME + ")";
         }
-        Double mmPixelSize = MicroManagerMetadataStrategy.detectPixelSizeUm(folder);
-        if (mmPixelSize != null && mmPixelSize > 0) {
-            pixelSizeField.setText(String.valueOf(mmPixelSize));
-            pixelSizeSourceLabel.setText("(from MicroManager metadata)");
-            logger.info("Auto-filled pixel size {} um from MicroManager metadata in {}", mmPixelSize, folder);
+        if (detected != null && detected > 0) {
+            pixelSizeField.setText(String.valueOf(detected));
+            pixelSizeSourceLabel.setText(source);
+            logger.info("Auto-filled pixel size {} um {} in {}", detected, source, folder);
         } else {
-            pixelSizeSourceLabel.setText("(no MicroManager metadata - tick 'Manually edit' to set)");
+            pixelSizeSourceLabel.setText("(not found in the metadata -- tick 'Manually edit pixel size' and enter it)");
         }
+    }
+
+    /** False for Vectra, whose tile positions are already in pixels. */
+    public static boolean methodNeedsPixelSize(String method) {
+        return method != null && !"Vectra tiles with metadata".equals(method);
     }
 
     /**
