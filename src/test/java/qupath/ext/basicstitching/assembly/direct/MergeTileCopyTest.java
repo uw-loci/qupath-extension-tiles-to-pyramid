@@ -107,6 +107,27 @@ class MergeTileCopyTest {
         }
     }
 
+    /**
+     * A part renamed after it was written (QPSC renames every per-channel stitch before merging)
+     * still names its old file inside; it is copied all the same. Every QPSC merge decoded and
+     * re-encoded every tile until this was accepted.
+     */
+    @Test
+    void renamedPartsAreStillCopied() throws Exception {
+        List<Path> renamed = new ArrayList<>();
+        for (Path p : lzwParts(3)) {
+            Path r = dir.resolve("renamed_" + p.getFileName());
+            Files.move(p, r);
+            renamed.add(r);
+        }
+        Merged m = mergeBothWays(renamed, CompressionType.LZW);
+        assertSameBytes(m.copied, m.decoded);
+        for (int c = 0; c < renamed.size(); c++) {
+            assertSameLevels(m.copied, c, renamed.get(c), 0);
+        }
+        assertTilesCopied(m.copied, renamed);
+    }
+
     /** No tile is read through the parts' image servers when copying; every tile is when not. */
     @Test
     void copyReadsNoTileThroughTheImageServers() throws Exception {

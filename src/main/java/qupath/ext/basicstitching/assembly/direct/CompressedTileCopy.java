@@ -262,7 +262,9 @@ final class CompressedTileCopy implements AutoCloseable {
         try {
             for (int b = 0; b < blocks; b++) {
                 String fileName = uuidFileName(meta, b);
-                if (fileName != null && !fileName.equals(name)) {
+                // A file renamed after it was written still names its old self; its own UUID
+                // on the block says the planes are here (the rule Bio-Formats' reader uses).
+                if (fileName != null && !fileName.equals(name) && !isOwnUuid(meta, b)) {
                     throw new NotCopyable(name + " has planes in another file (" + fileName + ")");
                 }
                 int ifd = value(meta.getTiffDataIFD(0, b), 0);
@@ -287,6 +289,16 @@ final class CompressedTileCopy implements AutoCloseable {
             }
         }
         return new Part(ifds, ifdOfPlane, order, sizeZ, sizeC, sizeT);
+    }
+
+    /** Whether a TiffData block carries this file's own UUID, whatever file name it names. */
+    private static boolean isOwnUuid(OMEXMLMetadata meta, int block) {
+        try {
+            String own = meta.getUUID();
+            return own != null && own.equals(meta.getUUIDValue(0, block));
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     private static String uuidFileName(OMEXMLMetadata meta, int block) {
