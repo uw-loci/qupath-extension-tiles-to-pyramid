@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Works on QuPath 0.7.1 as on 0.7.0.** QuPath 0.7.1 refuses to read a plane an image does not have, so a channel merge whose sources have different numbers of z-slices or timepoints now fills the missing planes with zero itself, as 0.7.0 did. Test: `ChannelMergePlanesTest`.
 - **The channel merge copies compressed tiles from renamed files too.** A stitched OME-TIFF keeps the name it was written under in its own header, and the merge refused to copy tiles from any part whose header named another file, so it decoded and encoded every tile again and rebuilt every level from full resolution. QPSC renames each per-channel stitch before merging, so none of its LC-PolScope or multichannel merges got the copy described under 0.10.0. A part whose header carries its own UUID is now copied whatever file name it holds; a part whose planes really are in another file is refused as before. Test: `MergeTileCopyTest.renamedPartsAreStillCopied`.
 
 ### Added

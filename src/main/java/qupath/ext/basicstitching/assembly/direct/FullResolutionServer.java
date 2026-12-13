@@ -34,13 +34,16 @@ final class FullResolutionServer extends AbstractImageServer<BufferedImage> {
     @Override
     public BufferedImage readRegion(RegionRequest request) throws IOException {
         double downsample = request.getDownsample();
-        int x = request.getX();
-        int y = request.getY();
-        int w = Math.min(request.getWidth(), getWidth() - x);
-        int h = Math.min(request.getHeight(), getHeight() - y);
         RegionRequest full = RegionRequest.createInstance(
-                base.getPath(), 1.0, x, y, Math.max(1, w), Math.max(1, h), request.getZ(), request.getT());
-        BufferedImage img = base.readRegion(full);
+                base.getPath(),
+                1.0,
+                request.getX(),
+                request.getY(),
+                request.getWidth(),
+                request.getHeight(),
+                request.getZ(),
+                request.getT());
+        BufferedImage img = RegionReads.readRegionPadded(base, full);
         if (downsample == 1.0 || img == null) {
             return img;
         }
