@@ -711,6 +711,10 @@ What to know before relying on the merged image:
   the stitch produced fewer images than the N channels offered, the result window says how many,
   and with fewer than two nothing is merged. Per-channel
   images that were successfully stitched before the failure are still moved to `<folder>_channels/`.
+  The exception is a stitched channel image that is there when the merge starts but is then missing
+  or cannot be opened (for example, a file locked by a virus scanner, or a truncated write). The merge
+  then stops, names the file in the error, and writes nothing, so no image is labeled with the wrong
+  channel names.
 - **With Solve tile overlaps.** All channels share one registration solve, applied by tile file
   name. Tiles must have the same file names in every channel folder; otherwise the non-reference
   channels stay at their nominal positions and will not line up in the merged image.
