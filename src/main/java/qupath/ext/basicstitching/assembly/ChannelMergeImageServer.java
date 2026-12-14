@@ -153,7 +153,15 @@ public class ChannelMergeImageServer implements ImageServer<BufferedImage>, Chan
         int outW = 0;
         int outH = 0;
         for (int i = 0; i < sources.size(); i++) {
-            tiles[i] = sources.get(i).readRegion(request);
+            ImageServer<BufferedImage> source = sources.get(i);
+            // A plane this source lacks stays null, so its channels are zero.
+            if (request.getZ() < 0
+                    || request.getT() < 0
+                    || request.getZ() >= source.nZSlices()
+                    || request.getT() >= source.nTimepoints()) {
+                continue;
+            }
+            tiles[i] = source.readRegion(request);
             if (tiles[i] != null) {
                 outW = Math.max(outW, tiles[i].getWidth());
                 outH = Math.max(outH, tiles[i].getHeight());
