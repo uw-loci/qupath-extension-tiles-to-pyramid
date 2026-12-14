@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write  # Required for creating releases
+  actions: write  # Required to start notify-catalog.yml
 
 jobs:
   build-and-release:
@@ -100,6 +101,15 @@ jobs:
           files: ${{ steps.find_jar.outputs.jar_path }}
           draft: false
           prerelease: false
+
+      - name: Tell the catalog
+        # A release made with GITHUB_TOKEN does not fire notify-catalog.yml's
+        # release event; workflow_dispatch is allowed, so start it directly.
+        # Tags with a hyphen (-dev, -rc) are pre-releases and never reach the catalog.
+        if: ${{ success() && !contains(github.ref_name, '-') }}
+        run: gh workflow run notify-catalog.yml --repo "${{ github.repository }}" -f tag="${{ github.ref_name }}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Release Summary
         run: |
