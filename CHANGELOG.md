@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **A channel merge with a missing or unreadable channel image now fails instead of mislabeling the rest.** An input that was gone or could not be opened (a file held by a virus scanner, a truncated write) was skipped and the remaining channels were merged; names are given in order, so every channel after the gap took the name of the one before it (FITC data named DAPI), and the merge record still listed every input. The merge now stops with a message naming the file, writes nothing, and the per-channel images are kept, as for a size or pixel-type mismatch. `ChannelMerger.merge` throws `IllegalArgumentException` in this case. Tests: `ChannelMergerTest.missingInputFailsTheMerge`, `unreadableInputFailsTheMerge`.
 - **The channel merge copies compressed tiles from renamed files too.** A stitched OME-TIFF keeps the name it was written under in its own header, and the merge refused to copy tiles from any part whose header named another file, so it decoded and encoded every tile again and rebuilt every level from full resolution. QPSC renames each per-channel stitch before merging, so none of its LC-PolScope or multichannel merges got the copy described under 0.10.0. A part whose header carries its own UUID is now copied whatever file name it holds; a part whose planes really are in another file is refused as before. Test: `MergeTileCopyTest.renamedPartsAreStillCopied`.
 
 ### Added

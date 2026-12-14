@@ -71,6 +71,8 @@ public class ChannelMerger {
      * @param compression     compression type (e.g. {@code "LZW"})
      * @param outputFormat    output format (OME-TIFF or OME-ZARR)
      * @return absolute path to the merged output, or {@code null} on failure
+     * @throws IllegalArgumentException when an input is missing or cannot be opened (the message names
+     *     it), or the inputs differ in size or pixel type; nothing is written
      */
     public static String merge(
             List<String> inputPaths,
@@ -129,8 +131,8 @@ public class ChannelMerger {
             for (String path : inputPaths) {
                 Path p = Paths.get(path);
                 if (!Files.exists(p)) {
-                    logger.warn("ChannelMerger: input file not found, skipping: {}", p);
-                    continue;
+                    logger.error("ChannelMerger: input file not found, nothing merged: {}", p);
+                    throw new IllegalArgumentException("Channel image not found, so nothing was merged: " + p);
                 }
                 try {
                     ImageServer<java.awt.image.BufferedImage> server = ImageServers.buildServer(p.toUri());
@@ -143,7 +145,11 @@ public class ChannelMerger {
                             server.nChannels(),
                             server.nResolutions());
                 } catch (IOException e) {
-                    logger.error("ChannelMerger: failed to open source {}: {}", p, e.getMessage());
+                    logger.error("ChannelMerger: failed to open source {}, nothing merged", p, e);
+                    throw new IllegalArgumentException(
+                            "Channel image could not be opened, so nothing was merged: " + p + " (" + e.getMessage()
+                                    + ")",
+                            e);
                 }
             }
 

@@ -252,6 +252,53 @@ public class ChannelMergerTest {
         serverB.close();
     }
 
+    /** A merge with a missing input refuses, naming the input, instead of merging the rest. */
+    @Test
+    public void missingInputFailsTheMerge() throws Exception {
+        Path tempDir = Files.createTempDirectory("channel-merger-test-missing-");
+        try {
+            List<String> channelPaths = new ArrayList<>(writeSingleChannelSources(tempDir, 3));
+            Files.delete(Path.of(channelPaths.get(0)));
+            IllegalArgumentException e = org.junit.jupiter.api.Assertions.assertThrows(
+                    IllegalArgumentException.class,
+                    () -> ChannelMerger.merge(
+                            channelPaths,
+                            List.of("DAPI", "FITC", "TRITC"),
+                            tempDir.toString(),
+                            "merged_missing",
+                            "LZW",
+                            StitchingConfig.OutputFormat.OME_TIFF));
+            assertTrue(e.getMessage().contains("channel_0"), "The reason should name the input: " + e.getMessage());
+            assertTrue(Files.notExists(tempDir.resolve("merged_missing.ome.tif")), "No merged image should be written");
+        } finally {
+            deleteRecursively(tempDir);
+        }
+    }
+
+    /** A merge with an input that cannot be opened refuses, naming the input. */
+    @Test
+    public void unreadableInputFailsTheMerge() throws Exception {
+        Path tempDir = Files.createTempDirectory("channel-merger-test-unreadable-");
+        try {
+            List<String> channelPaths = new ArrayList<>(writeSingleChannelSources(tempDir, 3));
+            Files.write(Path.of(channelPaths.get(0)), new byte[] {1, 2, 3, 4});
+            IllegalArgumentException e = org.junit.jupiter.api.Assertions.assertThrows(
+                    IllegalArgumentException.class,
+                    () -> ChannelMerger.merge(
+                            channelPaths,
+                            List.of("DAPI", "FITC", "TRITC"),
+                            tempDir.toString(),
+                            "merged_unreadable",
+                            "LZW",
+                            StitchingConfig.OutputFormat.OME_TIFF));
+            assertTrue(e.getMessage().contains("channel_0"), "The reason should name the input: " + e.getMessage());
+            assertTrue(
+                    Files.notExists(tempDir.resolve("merged_unreadable.ome.tif")), "No merged image should be written");
+        } finally {
+            deleteRecursively(tempDir);
+        }
+    }
+
     // ------------------------------------------------------------------
     // Helpers
     // ------------------------------------------------------------------
