@@ -51,7 +51,7 @@ public class QPPreferences {
     private static final StringProperty searchStringSaved = PathPrefs.createPersistentPreference("searchString", "");
 
     private static final StringProperty compressionTypeSaved =
-            PathPrefs.createPersistentPreference("compressionType", "J2K");
+            PathPrefs.createPersistentPreference("basicstitching.compressionType", "J2K");
 
     private static final StringProperty stitchingMethodSaved =
             PathPrefs.createPersistentPreference("stitchingMethod", "Coordinates in TileConfiguration.txt file");
