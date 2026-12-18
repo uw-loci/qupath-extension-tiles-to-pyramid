@@ -30,7 +30,7 @@ public class VectraMetadataStrategy implements StitchingStrategy {
 
     @Override
     public List<TileMapping> prepareStitching(
-            String folderPath, double pixelSizeInMicrons, double baseDownsample, String matchingString) {
+            String folderPath, double pixelSizeUm, double baseDownsample, String matchingString) {
         logger.info("Preparing stitching using Vectra metadata strategy for folder: {}", folderPath);
         logger.info("Using fudge factors - X: {}, Y: {}", xFudgeFactor, yFudgeFactor);
         List<TileMapping> mappings = new ArrayList<>();
@@ -59,7 +59,7 @@ public class VectraMetadataStrategy implements StitchingStrategy {
                         UtilityFunctions.VectraRegionInfo info = UtilityFunctions.getVectraPositionAndDimensions(
                                 tifPath.toFile(), xFudgeFactor, yFudgeFactor);
                         if (info != null) {
-                            // If info.xPx/yPx are already in pixels, no scaling by pixelSizeInMicrons needed
+                            // If info.xPx/yPx are already in pixels, no scaling by pixelSizeUm needed
                             ImageRegion region =
                                     ImageRegion.createInstance(info.xPx, info.yPx, info.width, info.height, 0, 0);
                             found.add(new TileMapping(

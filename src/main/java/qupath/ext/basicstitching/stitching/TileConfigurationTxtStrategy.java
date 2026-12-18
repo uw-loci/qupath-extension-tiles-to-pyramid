@@ -64,14 +64,14 @@ public class TileConfigurationTxtStrategy implements StitchingStrategy {
      * </ul>
      *
      * @param folderPath         The path to the root directory containing tile subdirectories.
-     * @param pixelSizeInMicrons The pixel size in microns (used to scale coordinates to pixels).
+     * @param pixelSizeUm The pixel size in microns (used to scale coordinates to pixels).
      * @param baseDownsample     Downsampling factor applied to the coordinates.
      * @param matchingString     String to match in subdirectory names for inclusion.
      * @return A list of TileMapping objects representing each tile's file, image region, and subdirectory.
      */
     @Override
     public List<TileMapping> prepareStitching(
-            String folderPath, double pixelSizeInMicrons, double baseDownsample, String matchingString) {
+            String folderPath, double pixelSizeUm, double baseDownsample, String matchingString) {
         logger.info("Preparing stitching using TileConfiguration.txt strategy for folder: {}", folderPath);
         recordedZSpacing = null;
         recordedTimeIncrement = null;
@@ -96,7 +96,7 @@ public class TileConfigurationTxtStrategy implements StitchingStrategy {
                     continue;
                 }
                 logger.info("Processing tile folder: {} with config {}", path, configPath);
-                mappings.addAll(processDirectory(path, configPath, pixelSizeInMicrons, baseDownsample));
+                mappings.addAll(processDirectory(path, configPath, pixelSizeUm, baseDownsample));
             }
         } catch (Exception e) {
             logger.error("Error searching subdirectories in TileConfigurationTxtStrategy", e);
@@ -111,7 +111,7 @@ public class TileConfigurationTxtStrategy implements StitchingStrategy {
             Path rootConfigPath = rootdir.resolve("TileConfiguration.txt");
             if (Files.exists(rootConfigPath)) {
                 logger.info("No matching subdirectories found. Processing root directory directly: {}", rootdir);
-                mappings.addAll(processDirectory(rootdir, rootConfigPath, pixelSizeInMicrons, baseDownsample));
+                mappings.addAll(processDirectory(rootdir, rootConfigPath, pixelSizeUm, baseDownsample));
             } else {
                 logger.warn("No matching subdirectories and no TileConfiguration.txt in root: {}", rootdir);
             }
@@ -195,19 +195,18 @@ public class TileConfigurationTxtStrategy implements StitchingStrategy {
      *
      * @param path Directory to process
      * @param configPath Path to TileConfiguration.txt file
-     * @param pixelSizeInMicrons Pixel size for coordinate conversion
+     * @param pixelSizeUm Pixel size for coordinate conversion
      * @param baseDownsample Downsample factor
      * @return List of tile mappings for this directory
      */
-    private List<TileMapping> processDirectory(
-            Path path, Path configPath, double pixelSizeInMicrons, double baseDownsample) {
+    private List<TileMapping> processDirectory(Path path, Path configPath, double pixelSizeUm, double baseDownsample) {
         List<TileMapping> mappings = new ArrayList<>();
         String folder = path.getFileName().toString();
 
         try {
             // Parse positions from config
             Map<String, Position> positionMap =
-                    parseTileConfig(configPath, pixelSizeInMicrons, baseDownsample, folder, warnings);
+                    parseTileConfig(configPath, pixelSizeUm, baseDownsample, folder, warnings);
 
             if (positionMap.isEmpty()) {
                 logger.warn("No tile positions found in config: {}", configPath);
@@ -346,7 +345,7 @@ public class TileConfigurationTxtStrategy implements StitchingStrategy {
      * Parse a TileConfiguration.txt file and return a mapping of file names to positions.
      */
     private static Map<String, Position> parseTileConfig(
-            Path configPath, double pixelSizeInMicrons, double baseDownsample, String folder, List<String> warnings) {
+            Path configPath, double pixelSizeUm, double baseDownsample, String folder, List<String> warnings) {
         Map<String, Position> map = new HashMap<>();
         boolean flipY = flipStitchingY;
         boolean flipX = flipStitchingX;
@@ -385,8 +384,8 @@ public class TileConfigurationTxtStrategy implements StitchingStrategy {
                         }
                         // Full-resolution pixels; see MicroManagerMetadataStrategy for why
                         // baseDownsample is not applied here. The writer downsamples.
-                        double x = rawX / pixelSizeInMicrons;
-                        double y = rawY / pixelSizeInMicrons;
+                        double x = rawX / pixelSizeUm;
+                        double y = rawY / pixelSizeUm;
                         map.put(imageName, new Position(x, y));
                     }
                 }

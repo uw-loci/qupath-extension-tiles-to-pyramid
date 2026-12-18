@@ -9,7 +9,7 @@ import java.util.List;
  */
 public interface StitchingStrategy {
     List<TileMapping> prepareStitching(
-            String folderPath, double pixelSizeInMicrons, double baseDownsample, String matchingString);
+            String folderPath, double pixelSizeUm, double baseDownsample, String matchingString);
 
     /**
      * Problems the last {@link #prepareStitching} call found that change what gets stitched (tiles

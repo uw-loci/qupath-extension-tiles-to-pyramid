@@ -69,8 +69,8 @@ public class CompositorImageServer implements ImageServer<BufferedImage> {
      * @param bitDepth Bits per sample (8 or 16)
      * @param zCount Number of z-slices (>= 1)
      * @param tCount Number of timepoints (>= 1)
-     * @param pixelSizeMicrons Pixel size for metadata
-     * @param zSpacingMicrons Z-spacing for metadata
+     * @param pixelSizeUm Pixel size for metadata
+     * @param zSpacingUm Z-spacing for metadata
      * @param timeIncrementSeconds Interval between timepoints in seconds; 0 or less when unknown
      * @param channelNames Names for the non-RGB channels, one per channel (from the tiles'
      *     OME-XML); null or a list of another size gives "Channel 0", "Channel 1", ...
@@ -86,8 +86,8 @@ public class CompositorImageServer implements ImageServer<BufferedImage> {
             int bitDepth,
             int zCount,
             int tCount,
-            double pixelSizeMicrons,
-            double zSpacingMicrons,
+            double pixelSizeUm,
+            double zSpacingUm,
             double timeIncrementSeconds,
             List<String> channelNames) {
         this.compositor = compositor;
@@ -121,11 +121,11 @@ public class CompositorImageServer implements ImageServer<BufferedImage> {
                 .sizeT(Math.max(1, tCount))
                 .preferredTileSize(512, 512);
 
-        if (pixelSizeMicrons > 0) {
-            builder.pixelSizeMicrons(pixelSizeMicrons, pixelSizeMicrons);
+        if (pixelSizeUm > 0) {
+            builder.pixelSizeMicrons(pixelSizeUm, pixelSizeUm);
         }
-        if (zSpacingMicrons > 0) {
-            builder.zSpacingMicrons(zSpacingMicrons);
+        if (zSpacingUm > 0) {
+            builder.zSpacingMicrons(zSpacingUm);
         }
         int sizeT = Math.max(1, tCount);
         if (sizeT > 1 && timeIncrementSeconds > 0 && Double.isFinite(timeIncrementSeconds)) {

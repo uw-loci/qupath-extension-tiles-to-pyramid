@@ -74,7 +74,7 @@ public class ZarrOutputWriter implements AutoCloseable {
     private int chunkSize;
     private int sizeZ = 1;
     private int sizeT = 1;
-    private double zSpacingMicrons;
+    private double zSpacingUm;
     private double timeIncrementSeconds;
 
     // --- Axis layout (NGFF TCZYX subset) ---
@@ -167,8 +167,8 @@ public class ZarrOutputWriter implements AutoCloseable {
      * @param nChannels Number of channels (3 for RGB, 1 for grayscale)
      * @param isRGB Whether the image is RGB
      * @param bitDepth Bits per sample (8 or 16)
-     * @param pixelSizeMicrons Pixel size for coordinate metadata
-     * @param zSpacingMicrons Z-spacing for coordinate metadata
+     * @param pixelSizeUm Pixel size for coordinate metadata
+     * @param zSpacingUm Z-spacing for coordinate metadata
      * @param timeIncrementSeconds Interval between timepoints in seconds; 0 or less when unknown
      * @param chunkSize Chunk size in pixels (typically 1024)
      * @param numPyramidLevels Number of pyramid levels to create
@@ -181,8 +181,8 @@ public class ZarrOutputWriter implements AutoCloseable {
             int bitDepth,
             int zCount,
             int tCount,
-            double pixelSizeMicrons,
-            double zSpacingMicrons,
+            double pixelSizeUm,
+            double zSpacingUm,
             double timeIncrementSeconds,
             int chunkSize,
             int numPyramidLevels)
@@ -194,7 +194,7 @@ public class ZarrOutputWriter implements AutoCloseable {
         this.bitDepth = bitDepth;
         this.sizeZ = Math.max(1, zCount);
         this.sizeT = Math.max(1, tCount);
-        this.zSpacingMicrons = zSpacingMicrons;
+        this.zSpacingUm = zSpacingUm;
         this.timeIncrementSeconds = timeIncrementSeconds;
         this.chunkSize = chunkSize;
 
@@ -253,8 +253,8 @@ public class ZarrOutputWriter implements AutoCloseable {
         }
 
         // Write NGFF 0.4 metadata to root .zattrs
-        writeNGFFMetadata(pixelSizeMicrons, numPyramidLevels);
-        writeOmeXml(pixelSizeMicrons);
+        writeNGFFMetadata(pixelSizeUm, numPyramidLevels);
+        writeOmeXml(pixelSizeUm);
 
         logger.info("ZARR structure initialized at: {}", outputPath);
     }
@@ -266,7 +266,7 @@ public class ZarrOutputWriter implements AutoCloseable {
      * z spacing is known, TimeIncrement only when the interval between timepoints is. A failure is
      * logged, not thrown: the pixels are still readable.
      */
-    private void writeOmeXml(double pixelSizeMicrons) {
+    private void writeOmeXml(double pixelSizeUm) {
         try {
             OMEXMLMetadata meta = (OMEXMLMetadata) MetadataTools.createOMEXMLMetadata();
             // One sample per channel (the Zarr c axis), XYZCT as QuPath's own OME-Zarr writer writes.
@@ -291,12 +291,12 @@ public class ZarrOutputWriter implements AutoCloseable {
                         : named ? channelNames.get(c) : "Channel " + c;
                 meta.setChannelName(name, 0, c);
             }
-            if (pixelSizeMicrons > 0 && Double.isFinite(pixelSizeMicrons)) {
-                meta.setPixelsPhysicalSizeX(new Length(pixelSizeMicrons, UNITS.MICROMETER), 0);
-                meta.setPixelsPhysicalSizeY(new Length(pixelSizeMicrons, UNITS.MICROMETER), 0);
+            if (pixelSizeUm > 0 && Double.isFinite(pixelSizeUm)) {
+                meta.setPixelsPhysicalSizeX(new Length(pixelSizeUm, UNITS.MICROMETER), 0);
+                meta.setPixelsPhysicalSizeY(new Length(pixelSizeUm, UNITS.MICROMETER), 0);
             }
             if (zSpacingKnown()) {
-                meta.setPixelsPhysicalSizeZ(new Length(zSpacingMicrons, UNITS.MICROMETER), 0);
+                meta.setPixelsPhysicalSizeZ(new Length(zSpacingUm, UNITS.MICROMETER), 0);
             }
             if (timeIncrementKnown()) {
                 meta.setPixelsTimeIncrement(new Time(timeIncrementSeconds, UNITS.SECOND), 0);
@@ -369,7 +369,7 @@ public class ZarrOutputWriter implements AutoCloseable {
     }
 
     private boolean zSpacingKnown() {
-        return zSpacingMicrons > 0 && Double.isFinite(zSpacingMicrons);
+        return zSpacingUm > 0 && Double.isFinite(zSpacingUm);
     }
 
     private boolean timeIncrementKnown() {
@@ -386,7 +386,7 @@ public class ZarrOutputWriter implements AutoCloseable {
      * interval between timepoints as scale 1 with no unit (a timepoint index); a known one as
      * seconds.
      */
-    private void writeNGFFMetadata(double pixelSizeMicrons, int numPyramidLevels) throws IOException {
+    private void writeNGFFMetadata(double pixelSizeUm, int numPyramidLevels) throws IOException {
         // Build axes (present axes only, TCZYX order)
         List<Map<String, Object>> axes = new ArrayList<>();
         if (hasT()) {
@@ -405,8 +405,8 @@ public class ZarrOutputWriter implements AutoCloseable {
                             : Map.of("name", "z", "type", "space"));
         }
         // An unknown pixel size the same way: scale 2^level, no unit (a scale of 0 is not valid).
-        boolean pixelSizeKnown = pixelSizeMicrons > 0 && Double.isFinite(pixelSizeMicrons);
-        double xyUnitScale = pixelSizeKnown ? pixelSizeMicrons : 1.0;
+        boolean pixelSizeKnown = pixelSizeUm > 0 && Double.isFinite(pixelSizeUm);
+        double xyUnitScale = pixelSizeKnown ? pixelSizeUm : 1.0;
         for (String name : List.of("y", "x")) {
             axes.add(
                     pixelSizeKnown
@@ -422,7 +422,7 @@ public class ZarrOutputWriter implements AutoCloseable {
             List<Double> scaleValues = new ArrayList<>();
             if (hasT()) scaleValues.add(timeIncrementKnown() ? timeIncrementSeconds : 1.0);
             if (hasC()) scaleValues.add(1.0);
-            if (hasZ()) scaleValues.add(zSpacingKnown() ? zSpacingMicrons : 1.0);
+            if (hasZ()) scaleValues.add(zSpacingKnown() ? zSpacingUm : 1.0);
             scaleValues.add(xyUnitScale * scale);
             scaleValues.add(xyUnitScale * scale);
 

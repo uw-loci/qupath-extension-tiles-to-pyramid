@@ -286,12 +286,12 @@ public class StitchingGUI {
             // A MicroManager sidecar records the z-step; a TileConfiguration.txt stack takes it from
             // the dialog's field. 0 leaves the output's z spacing unset rather than claiming a value
             // nobody measured (the stitch still fills it from an acquisition record it finds).
-            double zSpacingMicrons = 0.0;
+            double zSpacingUm = 0.0;
             if (stitchingType != null && stitchingType.startsWith("MicroManager")) {
                 Double step = MicroManagerMetadataStrategy.detectZStepUm(new File(folderPath.trim()));
-                zSpacingMicrons = step != null ? step : 0.0;
+                zSpacingUm = step != null ? step : 0.0;
             } else if (zSpacingField.isVisible()) {
-                zSpacingMicrons = parseZSpacing(zSpacingField.getText());
+                zSpacingUm = parseZSpacing(zSpacingField.getText());
             }
 
             TilesToPyramidPreferences.setFolderLocationSaved(folderPath);
@@ -321,7 +321,7 @@ public class StitchingGUI {
                     pixelSize,
                     downsample,
                     matchingString,
-                    zSpacingMicrons,
+                    zSpacingUm,
                     xFudgeFactor,
                     yFudgeFactor,
                     outputFormat != null ? outputFormat : StitchingConfig.OutputFormat.OME_TIFF);

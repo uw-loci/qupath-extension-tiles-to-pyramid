@@ -214,7 +214,7 @@ public class MicroManagerMetadataStrategy implements StitchingStrategy {
 
     @Override
     public List<TileMapping> prepareStitching(
-            String folderPath, double pixelSizeInMicrons, double baseDownsample, String matchingString) {
+            String folderPath, double requestedPixelSizeUm, double baseDownsample, String matchingString) {
         logger.info("Preparing stitching using MicroManager metadata for folder: {}", folderPath);
         warnings.clear();
         groupOrder = List.of();
@@ -238,7 +238,7 @@ public class MicroManagerMetadataStrategy implements StitchingStrategy {
 
         Path ndtiff = NdTiffDataset.locate(rootdir);
         if (ndtiff != null) {
-            return prepareNdTiff(ndtiff, rootdir, pixelSizeInMicrons, flipX, flipY);
+            return prepareNdTiff(ndtiff, rootdir, requestedPixelSizeUm, flipX, flipY);
         }
 
         ParsedMetadata pm = parseMetadata(rootdir);
@@ -279,7 +279,7 @@ public class MicroManagerMetadataStrategy implements StitchingStrategy {
                     embeddedPosUm.size());
         }
 
-        double effectivePixelSize = choosePixelSize(pm.detectedPixelSizeUm, pixelSizeInMicrons);
+        double effectivePixelSize = choosePixelSize(pm.detectedPixelSizeUm, requestedPixelSizeUm);
         if (effectivePixelSize <= 0) {
             logger.error(
                     "Effective pixel size is {} um/px (must be > 0); cannot map tiles. "

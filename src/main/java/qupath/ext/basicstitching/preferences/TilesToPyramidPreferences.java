@@ -36,7 +36,7 @@ public class TilesToPyramidPreferences {
         folderChosenSaved.set(chosen);
     }
 
-    private static final StringProperty imagePixelSizeInMicronsSaved =
+    private static final StringProperty imagePixelSizeUmSaved =
             PathPrefs.createPersistentPreference("imagePixelSizeInMicrons", "7.2");
 
     private static final StringProperty downsampleSaved = PathPrefs.createPersistentPreference("downsample", "1");
@@ -124,11 +124,11 @@ public class TilesToPyramidPreferences {
 
     // Image Pixel Size
     public static String getImagePixelSizeInMicronsSaved() {
-        return imagePixelSizeInMicronsSaved.getValue();
+        return imagePixelSizeUmSaved.getValue();
     }
 
-    public static void setImagePixelSizeInMicronsSaved(final String imagePixelSizeInMicrons) {
-        imagePixelSizeInMicronsSaved.setValue(imagePixelSizeInMicrons);
+    public static void setImagePixelSizeInMicronsSaved(final String imagePixelSizeUm) {
+        imagePixelSizeUmSaved.setValue(imagePixelSizeUm);
     }
 
     // Downsample

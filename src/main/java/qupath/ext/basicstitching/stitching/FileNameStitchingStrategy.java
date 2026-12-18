@@ -17,7 +17,7 @@ public class FileNameStitchingStrategy implements StitchingStrategy {
 
     @Override
     public List<TileMapping> prepareStitching(
-            String folderPath, double pixelSizeInMicrons, double baseDownsample, String matchingString) {
+            String folderPath, double pixelSizeUm, double baseDownsample, String matchingString) {
         logger.info("Preparing stitching using filename coordinate strategy for folder: {}", folderPath);
         List<TileMapping> mappings = new ArrayList<>();
         Path rootdir = Paths.get(folderPath);
@@ -48,8 +48,8 @@ public class FileNameStitchingStrategy implements StitchingStrategy {
                             int x = Integer.parseInt(matcher.group(1));
                             int y = Integer.parseInt(matcher.group(2));
                             // Scale by pixel size if needed
-                            int xPx = (int) Math.round(x / pixelSizeInMicrons);
-                            int yPx = (int) Math.round(y / pixelSizeInMicrons);
+                            int xPx = (int) Math.round(x / pixelSizeUm);
+                            int yPx = (int) Math.round(y / pixelSizeUm);
                             TileHeaders.Size dims = readSize(tifPath);
                             if (dims != null) {
                                 ImageRegion region =

@@ -42,7 +42,7 @@ public final class MosaicGeometry {
      * @param overlapPxY the median vertical overlap
      * @param tileWidth a tile's width in pixels
      * @param tileHeight a tile's height in pixels
-     * @param pixelSizeMicrons the pixel size the positions were converted with
+     * @param pixelSizeUm the pixel size the positions were converted with
      * @return a sentence for the user, or null when the layout looks plausible
      */
     public static String check(
@@ -51,7 +51,7 @@ public final class MosaicGeometry {
             int overlapPxY,
             int tileWidth,
             int tileHeight,
-            double pixelSizeMicrons) {
+            double pixelSizeUm) {
         if (tileWidth <= 0 || tileHeight <= 0) {
             return null;
         }
@@ -66,7 +66,7 @@ public final class MosaicGeometry {
                             + "The image was still written, but check it before using it.",
                     fx * 100,
                     fy * 100,
-                    pixelSizeMicrons);
+                    pixelSizeUm);
         }
         double gx = medianGapFraction(mappings, true);
         double gy = medianGapFraction(mappings, false);
@@ -80,7 +80,7 @@ public final class MosaicGeometry {
                             + "If the tiles were acquired apart on purpose (separate pieces of tissue), "
                             + "ignore this.",
                     worst * 100,
-                    pixelSizeMicrons);
+                    pixelSizeUm);
         }
         return null;
     }
