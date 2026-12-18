@@ -46,6 +46,7 @@ import qupath.ext.basicstitching.DialogOwner;
 import qupath.ext.basicstitching.assembly.ChannelMerger;
 import qupath.ext.basicstitching.assembly.direct.TileReaderPool;
 import qupath.ext.basicstitching.config.StitchingConfig;
+import qupath.ext.basicstitching.preferences.TilesToPyramidPreferences;
 import qupath.ext.basicstitching.registration.RegistrationMode;
 import qupath.ext.basicstitching.registration.RegistrationReference;
 import qupath.ext.basicstitching.registration.RegistrationSettings;
@@ -60,7 +61,6 @@ import qupath.ext.basicstitching.stitching.MicroManagerPreprocessor;
 import qupath.ext.basicstitching.stitching.PlaneProjection;
 import qupath.ext.basicstitching.stitching.TileConfigurationTxtStrategy;
 import qupath.ext.basicstitching.stitching.TileDirectories;
-import qupath.ext.basicstitching.utilities.QPPreferences;
 import qupath.ext.basicstitching.utilities.RegistrationPreferences;
 import qupath.ext.basicstitching.workflow.StitchInfoFile;
 import qupath.ext.basicstitching.workflow.StitchPreflight;
@@ -89,18 +89,18 @@ public class StitchingGUI {
 
     // GUI components are per-dialog: a JavaFX node can have only one parent, so reusing static
     // nodes threw "duplicate children added" on the second open. Values carry over through
-    // QPPreferences instead (saved in processDialogResult).
-    private final TextField folderField = new TextField(QPPreferences.getFolderLocationSaved());
+    // TilesToPyramidPreferences instead (saved in processDialogResult).
+    private final TextField folderField = new TextField(TilesToPyramidPreferences.getFolderLocationSaved());
     private final ComboBox<String> compressionBox = new ComboBox<>();
     private final ComboBox<StitchingConfig.OutputFormat> outputFormatBox = new ComboBox<>();
-    private final TextField pixelSizeField = new TextField(QPPreferences.getImagePixelSizeInMicronsSaved());
+    private final TextField pixelSizeField = new TextField(TilesToPyramidPreferences.getImagePixelSizeInMicronsSaved());
     private final CheckBox pixelSizeOverrideCheckbox = new CheckBox("Manually edit pixel size");
     private final Label pixelSizeSourceLabel = new Label("");
     // Short enough not to be clipped at the dialog's width; it used to read "Try calculating
     // pixel si...". The tooltip says what it measures and how.
     private final Button estimatePixelSizeButton = new Button("Measure from tiles...");
-    private final TextField downsampleField = new TextField(QPPreferences.getDownsampleSaved());
-    private final TextField matchStringField = new TextField(QPPreferences.getSearchStringSaved());
+    private final TextField downsampleField = new TextField(TilesToPyramidPreferences.getDownsampleSaved());
+    private final TextField matchStringField = new TextField(TilesToPyramidPreferences.getSearchStringSaved());
     private final ComboBox<String> stitchingGridBox = new ComboBox<>();
     private final Button folderButton = new Button("Select Folder");
     private final CheckBox resolveOverlapsCheckbox = new CheckBox("Solve tile overlaps (content-based registration)");
@@ -294,14 +294,14 @@ public class StitchingGUI {
                 zSpacingMicrons = parseZSpacing(zSpacingField.getText());
             }
 
-            QPPreferences.setFolderLocationSaved(folderPath);
-            QPPreferences.setStitchingMethodSaved(stitchingType);
-            QPPreferences.setCompressionTypeSaved(compressionType);
-            QPPreferences.setDownsampleSaved(downsampleField.getText());
-            QPPreferences.setSearchStringSaved(matchingString);
-            QPPreferences.setPixelSizeOverrideSaved(pixelSizeOverrideCheckbox.isSelected());
+            TilesToPyramidPreferences.setFolderLocationSaved(folderPath);
+            TilesToPyramidPreferences.setStitchingMethodSaved(stitchingType);
+            TilesToPyramidPreferences.setCompressionTypeSaved(compressionType);
+            TilesToPyramidPreferences.setDownsampleSaved(downsampleField.getText());
+            TilesToPyramidPreferences.setSearchStringSaved(matchingString);
+            TilesToPyramidPreferences.setPixelSizeOverrideSaved(pixelSizeOverrideCheckbox.isSelected());
             if (pixelSizeOverrideCheckbox.isSelected()) {
-                QPPreferences.setImagePixelSizeInMicronsSaved(pixelSizeField.getText());
+                TilesToPyramidPreferences.setImagePixelSizeInMicronsSaved(pixelSizeField.getText());
             }
 
             // Handle fudge factors for Vectra
@@ -335,19 +335,19 @@ public class StitchingGUI {
             // run and write a TileRegistration.txt beside the tiles; when disabled, leave every tile
             // at its nominal stage position exactly as before. The choice is remembered.
             boolean resolveOverlaps = resolveOverlapsCheckbox.isSelected();
-            QPPreferences.setResolveOverlapsSaved(resolveOverlaps);
+            TilesToPyramidPreferences.setResolveOverlapsSaved(resolveOverlaps);
             if (resolveOverlaps) {
                 // Tuning (confidence, max shift, lambda, gates, ...) comes from the persistent
                 // "Tiles-to-pyramid" preferences; the dialog supplies only the two per-run choices.
                 RegistrationSettings settings = RegistrationPreferences.toSettings();
 
                 boolean overlapAuto = overlapAutoCheckbox.isSelected();
-                QPPreferences.setRegOverlapAutoSaved(overlapAuto);
+                TilesToPyramidPreferences.setRegOverlapAutoSaved(overlapAuto);
                 if (!overlapAuto) {
                     double ox = parseDoubleField(overlapXField.getText(), 10.0);
                     double oy = parseDoubleField(overlapYField.getText(), 10.0);
-                    QPPreferences.setRegOverlapXSaved(overlapXField.getText());
-                    QPPreferences.setRegOverlapYSaved(overlapYField.getText());
+                    TilesToPyramidPreferences.setRegOverlapXSaved(overlapXField.getText());
+                    TilesToPyramidPreferences.setRegOverlapYSaved(overlapYField.getText());
                     settings = settings.withExplicitOverlap(ox, oy);
                 }
 
@@ -372,10 +372,10 @@ public class StitchingGUI {
                         solutionOut);
             }
 
-            QPPreferences.setOutputFormatSaved(config.outputFormat.name());
+            TilesToPyramidPreferences.setOutputFormatSaved(config.outputFormat.name());
             boolean mergeOffered = mergeChannelsCheckbox.isVisible();
             if (mergeOffered) {
-                QPPreferences.setMergeChannelsSaved(mergeChannelsCheckbox.isSelected());
+                TilesToPyramidPreferences.setMergeChannelsSaved(mergeChannelsCheckbox.isSelected());
             }
 
             // Only the MicroManager strategy reads stage coordinates, and the checkboxes are hidden
@@ -384,23 +384,24 @@ public class StitchingGUI {
             boolean invertX = invertBox.isVisible() && invertXCheckbox.isSelected();
             boolean invertY = invertBox.isVisible() && invertYCheckbox.isSelected();
             if (invertBox.isVisible()) {
-                QPPreferences.setStageInvertXSaved(invertX);
-                QPPreferences.setStageInvertYSaved(invertY);
+                TilesToPyramidPreferences.setStageInvertXSaved(invertX);
+                TilesToPyramidPreferences.setStageInvertYSaved(invertY);
             }
             PlaneProjection timeProjection =
                     timeProjectionRow.isVisible() ? orNone(timeProjectionBox.getValue()) : PlaneProjection.NONE;
             PlaneProjection zProjection =
                     zProjectionRow.isVisible() ? orNone(zProjectionBox.getValue()) : PlaneProjection.NONE;
             if (timeProjectionRow.isVisible()) {
-                QPPreferences.setTimeProjectionSaved(timeProjection);
+                TilesToPyramidPreferences.setTimeProjectionSaved(timeProjection);
             }
             if (zProjectionRow.isVisible()) {
-                QPPreferences.setZProjectionSaved(zProjection);
+                TilesToPyramidPreferences.setZProjectionSaved(zProjection);
             }
             boolean applyFlatfield = flatfieldRow.isVisible() && flatfieldCheckbox.isSelected();
             if (flatfieldRow.isVisible()) {
-                QPPreferences.setApplyFlatfieldSaved(flatfieldCheckbox.isSelected());
-                QPPreferences.setFlatfieldProfileSaved(flatfieldField.getText().trim());
+                TilesToPyramidPreferences.setApplyFlatfieldSaved(flatfieldCheckbox.isSelected());
+                TilesToPyramidPreferences.setFlatfieldProfileSaved(
+                        flatfieldField.getText().trim());
             }
             FlatfieldProfile flatfield = applyFlatfield
                     ? FlatfieldProfile.load(Paths.get(flatfieldField.getText().trim()))
@@ -977,7 +978,7 @@ public class StitchingGUI {
      * folders will be stitched and their tiles are single-channel (RGB is one image, not channels).
      */
     private void addMergeChannelsComponent(GridPane pane) {
-        mergeChannelsCheckbox.setSelected(QPPreferences.getMergeChannelsSaved());
+        mergeChannelsCheckbox.setSelected(TilesToPyramidPreferences.getMergeChannelsSaved());
         mergeChannelsCheckbox.setTooltip(
                 new Tooltip("Each matching sub-folder is stitched to its own single-channel image.\n"
                         + "When ticked, those images are also combined into one multichannel image\n"
@@ -1015,8 +1016,8 @@ public class StitchingGUI {
      * image-space by construction, so there is no stage convention left to resolve.
      */
     private void addStageInvertComponents(GridPane pane) {
-        invertXCheckbox.setSelected(QPPreferences.getStageInvertXSaved());
-        invertYCheckbox.setSelected(QPPreferences.getStageInvertYSaved());
+        invertXCheckbox.setSelected(TilesToPyramidPreferences.getStageInvertXSaved());
+        invertYCheckbox.setSelected(TilesToPyramidPreferences.getStageInvertYSaved());
         Tooltip tip = new Tooltip("Negate the stage X and/or Y coordinate before placing tiles.\n"
                 + "Set these to match the microscope: if the mosaic comes out mirrored, or\n"
                 + "registration rejects every seam, one or both axes run the other way.\n"
@@ -1097,7 +1098,7 @@ public class StitchingGUI {
      */
     private void addPreprocessComponents(GridPane pane) {
         timeProjectionBox.getItems().setAll(PlaneProjection.values());
-        timeProjectionBox.setValue(QPPreferences.getTimeProjectionSaved());
+        timeProjectionBox.setValue(TilesToPyramidPreferences.getTimeProjectionSaved());
         Tooltip timeTip = new Tooltip("Each position holds several time points. Mean, Max Intensity or Min\n"
                 + "Intensity combines every channel and z-slice over them, per pixel\n"
                 + "(rounded to the original bit depth), into a copy of the acquisition\n"
@@ -1108,7 +1109,7 @@ public class StitchingGUI {
         timeProjectionLabel.setTooltip(timeTip);
         timeProjectionBox.setTooltip(timeTip);
         zProjectionBox.getItems().setAll(PlaneProjection.values());
-        zProjectionBox.setValue(QPPreferences.getZProjectionSaved());
+        zProjectionBox.setValue(TilesToPyramidPreferences.getZProjectionSaved());
         Tooltip zTip = new Tooltip("Each position holds a z-stack. Max Intensity keeps the brightest\n"
                 + "value at every pixel over the z-slices (standard for fluorescence and\n"
                 + "SHG), Min Intensity the darkest, Mean their average. This runs after\n"
@@ -1120,13 +1121,13 @@ public class StitchingGUI {
         for (HBox row : List.of(timeProjectionRow, zProjectionRow)) {
             row.setAlignment(Pos.CENTER_LEFT);
         }
-        flatfieldCheckbox.setSelected(QPPreferences.getApplyFlatfieldSaved());
+        flatfieldCheckbox.setSelected(TilesToPyramidPreferences.getApplyFlatfieldSaved());
         flatfieldCheckbox.setTooltip(new Tooltip("For a detector with no background image, such as a PMT. Each plane\n"
                 + "is corrected with a profile fitted from tiles in QP Scope, before any\n"
                 + "z projection, and written to the copy that is stitched. A profile fits\n"
                 + "one detector, objective, zoom and channel. Corrected corners carry more\n"
                 + "noise: this evens out brightness, it does not improve signal to noise."));
-        flatfieldField.setText(QPPreferences.getFlatfieldProfileSaved());
+        flatfieldField.setText(TilesToPyramidPreferences.getFlatfieldProfileSaved());
         flatfieldField.setPromptText("profile folder");
         flatfieldField
                 .disableProperty()
@@ -1279,7 +1280,7 @@ public class StitchingGUI {
         // that folder. The default is the user's home directory, and reading a pixel size out of
         // whatever acquisition happens to sit under it would pre-fill a value from unrelated data
         // and stitch at the wrong scale. The textProperty listener handles every later change.
-        if (QPPreferences.isFolderChosen()) {
+        if (TilesToPyramidPreferences.isFolderChosen()) {
             autoFillPixelSizeFromFolder();
         }
 
@@ -1323,7 +1324,7 @@ public class StitchingGUI {
      * their nominal stage positions -- the historical behavior and the faster path.
      */
     private void addRegistrationComponent(GridPane pane) {
-        resolveOverlapsCheckbox.setSelected(QPPreferences.getResolveOverlapsSaved());
+        resolveOverlapsCheckbox.setSelected(TilesToPyramidPreferences.getResolveOverlapsSaved());
         resolveOverlapsCheckbox.setTooltip(
                 new Tooltip("Measure the real overlap between neighboring tiles and correct their positions before\n"
                         + "stitching, closing seams caused by stage backlash and drift.\n"
@@ -1351,12 +1352,12 @@ public class StitchingGUI {
         registrationOptionsPane.setVgap(6);
         registrationOptionsPane.setStyle("-fx-padding: 4 0 4 18;"); // indent under the checkbox
 
-        overlapAutoCheckbox.setSelected(QPPreferences.getRegOverlapAutoSaved());
+        overlapAutoCheckbox.setSelected(TilesToPyramidPreferences.getRegOverlapAutoSaved());
         overlapAutoCheckbox.setTooltip(
                 new Tooltip("Derive the overlap from the spacing of the nominal tile positions (recommended).\n"
                         + "Untick to type the overlap percentages your acquisition used."));
-        overlapXField.setText(QPPreferences.getRegOverlapXSaved());
-        overlapYField.setText(QPPreferences.getRegOverlapYSaved());
+        overlapXField.setText(TilesToPyramidPreferences.getRegOverlapXSaved());
+        overlapYField.setText(TilesToPyramidPreferences.getRegOverlapYSaved());
         overlapXField.setPrefColumnCount(4);
         overlapYField.setPrefColumnCount(4);
 
@@ -1547,11 +1548,11 @@ public class StitchingGUI {
             }
         });
 
-        stitchingGridBox.setValue(QPPreferences.getStitchingMethodSaved());
+        stitchingGridBox.setValue(TilesToPyramidPreferences.getStitchingMethodSaved());
         // Remember a choice as soon as it is made, not only when Stitch is clicked (Cancel lost it).
         stitchingGridBox.valueProperty().addListener((obs, o, n) -> {
             if (n != null) {
-                QPPreferences.setStitchingMethodSaved(n);
+                TilesToPyramidPreferences.setStitchingMethodSaved(n);
             }
         });
         stitchingGridBox.setOnAction(e -> updateComponentsBasedOnSelection(pane));
@@ -1570,7 +1571,7 @@ public class StitchingGUI {
         // Only set default if the field is empty (preserve user's last selection)
         if (folderField.getText() == null || folderField.getText().trim().isEmpty()) {
             // Try saved preference first, then fall back to project folder
-            String savedFolder = QPPreferences.getFolderLocationSaved();
+            String savedFolder = TilesToPyramidPreferences.getFolderLocationSaved();
             if (savedFolder != null && !savedFolder.isEmpty() && new File(savedFolder).isDirectory()) {
                 folderField.setText(savedFolder);
             } else {
@@ -1604,8 +1605,8 @@ public class StitchingGUI {
                 File selectedDir = dirChooser.showDialog(null);
                 if (selectedDir != null) {
                     folderField.setText(selectedDir.getAbsolutePath());
-                    QPPreferences.setFolderLocationSaved(selectedDir.getAbsolutePath());
-                    QPPreferences.setFolderChosen(true);
+                    TilesToPyramidPreferences.setFolderLocationSaved(selectedDir.getAbsolutePath());
+                    TilesToPyramidPreferences.setFolderChosen(true);
                     logger.info("Selected folder path: {}", selectedDir.getAbsolutePath());
                 }
             } catch (Exception ex) {
@@ -1620,7 +1621,7 @@ public class StitchingGUI {
         // A change here is always a person browsing, typing or pasting: the field is seeded from
         // the preference before this listener exists, so the default never trips it.
         folderField.textProperty().addListener((obs, oldVal, newVal) -> {
-            QPPreferences.setFolderChosen(true);
+            TilesToPyramidPreferences.setFolderChosen(true);
             autoFillPixelSizeFromFolder();
         });
 
@@ -1646,10 +1647,10 @@ public class StitchingGUI {
         compressionBox.getItems().clear();
         compressionBox.getItems().addAll(compressionTypes);
 
-        compressionBox.setValue(QPPreferences.getCompressionTypeSaved());
+        compressionBox.setValue(TilesToPyramidPreferences.getCompressionTypeSaved());
         compressionBox.valueProperty().addListener((obs, o, n) -> {
             if (n != null) {
-                QPPreferences.setCompressionTypeSaved(n);
+                TilesToPyramidPreferences.setCompressionTypeSaved(n);
             }
         });
 
@@ -1703,14 +1704,14 @@ public class StitchingGUI {
 
         StitchingConfig.OutputFormat saved;
         try {
-            saved = StitchingConfig.OutputFormat.valueOf(QPPreferences.getOutputFormatSaved());
+            saved = StitchingConfig.OutputFormat.valueOf(TilesToPyramidPreferences.getOutputFormatSaved());
         } catch (IllegalArgumentException | NullPointerException e) {
             saved = StitchingConfig.OutputFormat.OME_TIFF;
         }
         outputFormatBox.setValue(saved);
         outputFormatBox.valueProperty().addListener((obs, o, n) -> {
             if (n != null) {
-                QPPreferences.setOutputFormatSaved(n.name());
+                TilesToPyramidPreferences.setOutputFormatSaved(n.name());
             }
         });
 
@@ -1749,7 +1750,7 @@ public class StitchingGUI {
         // typed last time, so resetting the box to unticked left that number visible but unused --
         // and TileConfiguration.txt tiles carry no pixel size to fall back on, making it look like
         // the value had simply been forgotten.
-        boolean manualAtOpen = QPPreferences.getPixelSizeOverrideSaved();
+        boolean manualAtOpen = TilesToPyramidPreferences.getPixelSizeOverrideSaved();
         pixelSizeOverrideCheckbox.setSelected(manualAtOpen);
         pixelSizeField.setEditable(manualAtOpen);
         if (manualAtOpen) {

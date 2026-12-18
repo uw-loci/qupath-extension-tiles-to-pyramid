@@ -31,7 +31,7 @@ size from tile overlap by normalized cross-correlation rather than trusting the 
 MicroManager stage positions, so it only works on MicroManager datasets.
 
 Each open builds fresh controls (JavaFX nodes cannot be re-parented); values persist through
-`QPPreferences`. On **Stitch** it runs `StitchingWorkflow.runDetailed` on a background thread (one
+`TilesToPyramidPreferences`. On **Stitch** it runs `StitchingWorkflow.runDetailed` on a background thread (one
 at a time), sets `RegistrationMode.Solve` when **Solve tile overlaps** is ticked, and, when the
 merge checkbox is shown and ticked, passes the outputs to `ChannelMerger.merge` (and says so in
 the result when there were fewer outputs than the channels it offered to merge). The strategy's

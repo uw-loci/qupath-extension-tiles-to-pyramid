@@ -1,7 +1,4 @@
-// =======================================================================================
-// 2. QPPreferences.java (renamed and restructured)
-// =======================================================================================
-package qupath.ext.basicstitching.utilities;
+package qupath.ext.basicstitching.preferences;
 
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.StringProperty;
@@ -12,7 +9,7 @@ import qupath.lib.gui.prefs.PathPrefs;
  * Utility class for managing persistent preferences in the Basic Stitching extension.
  * Handles saving and retrieving user preferences across application sessions.
  */
-public class QPPreferences {
+public class TilesToPyramidPreferences {
 
     // Private static properties for persistent storage
     private static final StringProperty folderLocationSaved =
