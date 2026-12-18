@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- Three public methods nothing called: `UtilityFunctions.getTiffPixelSize`, `TileReaderPool.countPages` and `TileReaderPool.readFull`. No QPSC or PPM code used them.
+
 ### Fixed
 - **The dialog's Compression choice no longer changes QPSC's stitching compression, or the reverse.** Both extensions saved it under the same preference key, `compressionType`, and QuPath keeps every extension's preferences together, so choosing a codec in the Tiles to Pyramid dialog set QPSC's **Stitching compression** from the next QuPath start, and a change there set the dialog's. Tiles to Pyramid now saves its choice under `basicstitching.compressionType`. The old value is not carried over, because a value under the old key cannot be told apart from one QPSC wrote: after updating, the dialog's Compression starts at its default (J2K) once and then remembers what you choose. If you use QPSC, check **Stitching compression** in its preferences once, since it may hold a value last chosen in this dialog. Checked in a headless QuPath with separate preferences: before, setting ZLIB here read back as ZLIB in QPSC 0.14.0 and setting UNCOMPRESSED there read back here; after, each keeps its own.
 - **Works on QuPath 0.7.1 as on 0.7.0.** QuPath 0.7.1 refuses to read a plane an image does not have, so a channel merge whose sources have different numbers of z-slices or timepoints now fills the missing planes with zero itself, as 0.7.0 did. Test: `ChannelMergePlanesTest`.

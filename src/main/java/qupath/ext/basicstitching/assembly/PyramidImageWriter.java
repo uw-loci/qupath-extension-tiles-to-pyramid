@@ -560,30 +560,4 @@ public class PyramidImageWriter {
             logger.warn("Could not delete: {}", file.getAbsolutePath());
         }
     }
-
-    /**
-     * Estimate total number of tiles across all pyramid levels.
-     * Used for progress tracking in ZARR writing.
-     *
-     * @param server The image server
-     * @return Estimated total number of tiles
-     */
-    private static int estimateTotalTiles(ImageServer<BufferedImage> server) {
-        int tileWidth = 1024;
-        int tileHeight = 1024;
-        int totalTiles = 0;
-
-        for (int level = 0; level < server.nResolutions(); level++) {
-            double downsample = server.getDownsampleForResolution(level);
-            int levelWidth = (int) (server.getWidth() / downsample);
-            int levelHeight = (int) (server.getHeight() / downsample);
-
-            int tilesX = (int) Math.ceil((double) levelWidth / tileWidth);
-            int tilesY = (int) Math.ceil((double) levelHeight / tileHeight);
-
-            totalTiles += tilesX * tilesY * server.nChannels() * server.nZSlices() * server.nTimepoints();
-        }
-
-        return totalTiles;
-    }
 }

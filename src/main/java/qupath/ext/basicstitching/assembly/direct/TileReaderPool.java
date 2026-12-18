@@ -125,46 +125,6 @@ public class TileReaderPool implements AutoCloseable {
         return entry.reader.read(ifdIndex, param);
     }
 
-    /**
-     * Read the full tile image.
-     *
-     * @param file Source tile file
-     * @return Full BufferedImage
-     */
-    public synchronized BufferedImage readFull(File file, int ifdIndex) throws IOException {
-        ReaderEntry entry = getOrCreateReader(file);
-        return entry.reader.read(ifdIndex);
-    }
-
-    /**
-     * Number of pages (IFDs) in a tile file.
-     *
-     * <p>Used to check a computed page index before it is handed to the reader: an
-     * out-of-range index throws deep inside ImageIO, where the message says nothing
-     * about channels.
-     */
-    public static int countPages(File file) throws IOException {
-        try (ImageInputStream iis = ImageIO.createImageInputStream(file)) {
-            if (iis == null) {
-                throw new IOException("Cannot create ImageInputStream for: " + file);
-            }
-            Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
-            if (!readers.hasNext()) {
-                throw new IOException("No ImageReader found for: " + file);
-            }
-            ImageReader reader = readers.next();
-            // seekForwardOnly MUST be false here: getNumImages(true) searches the file,
-            // and the two together throw "seekForwardOnly and allowSearch can't both be
-            // true". getDimensions above can seek forward only because it reads page 0.
-            reader.setInput(iis, false, true);
-            try {
-                return reader.getNumImages(true);
-            } finally {
-                reader.dispose();
-            }
-        }
-    }
-
     @Override
     public synchronized void close() {
         for (ReaderEntry entry : cache.values()) {
